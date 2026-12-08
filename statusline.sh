@@ -46,26 +46,33 @@ print_line() {
 model=$(echo "$input" | jq -r '.model.display_name // "Claude"')
 dir=$(echo "$input"   | jq -r '.workspace.current_dir // ""')
 dirname=$(basename "$dir")
-remaining=$(echo "$input" | jq -r '.context_window.remaining_percentage // empty')
-ctx_size=$(echo "$input"  | jq -r '.context_window.context_window_size // empty')
+used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // 0')
+tokens=$(echo "$input"   | jq -r '.context_window.total_input_tokens // 0')
+ctx_size=$(echo "$input" | jq -r '.context_window.context_window_size // empty')
 
 # -- Model segment --
 seg_model="${c_blue}${c_bold}${icon_model} ${model}${c_rst}"
 
 # -- Context bar segment --
+# Since CLI 2.1.336, used_percentage is relative to the auto-compact window
+# (400k by default on 1M models), not context_window_size. Tokens come from
+# total_input_tokens; the bar uses used_percentage as-is (100% = compaction).
 seg_ctx=""
-if [ -n "$remaining" ] && [ -n "$ctx_size" ]; then
-  rem=${remaining%.*}
-  used=$((100 - rem))
-  scaled=$(( used * 100 / 80 )); [ "$scaled" -gt 100 ] && scaled=100
-  used_k=$(( ctx_size * used / 100000 ))
-  if [ "$ctx_size" -ge 1000000 ]; then total_fmt="1M"
-  else total_fmt="$((ctx_size / 1000))k"; fi
-  filled=$(( scaled * 8 / 100 ))
+if [ -n "$ctx_size" ]; then
+  pct=${used_pct%.*}; [ "$pct" -gt 100 ] && pct=100
+  used_k=$(( ${tokens%.*} / 1000 ))
+  # stdin has no compact-window field, so after an in-session
+  # /autocompact the label is stale (bar stays right). Override via env var.
+  win=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-400000}
+  case $win in ''|*[!0-9]*) win=400000 ;; esac
+  [ "$win" -gt "$ctx_size" ] && win=$ctx_size
+  if [ "$win" -ge 1000000 ]; then total_fmt="$((win / 1000000))M"
+  else total_fmt="$((win / 1000))k"; fi
+  filled=$(( pct * 8 / 100 ))
   bar=""; for ((i=0; i<8; i++)); do [ $i -lt $filled ] && bar="${bar}█" || bar="${bar}░"; done
-  if   [ "$scaled" -lt 50 ]; then ctx_c="$c_green"
-  elif [ "$scaled" -lt 70 ]; then ctx_c="$c_yellow"
-  elif [ "$scaled" -lt 90 ]; then ctx_c="$c_peach"
+  if   [ "$pct" -lt 50 ]; then ctx_c="$c_green"
+  elif [ "$pct" -lt 70 ]; then ctx_c="$c_yellow"
+  elif [ "$pct" -lt 90 ]; then ctx_c="$c_peach"
   else ctx_c="$c_red"; fi
   seg_ctx="${ctx_c}${bar} ${used_k}k/${total_fmt}${c_rst}"
 fi

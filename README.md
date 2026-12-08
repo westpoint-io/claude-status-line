@@ -7,7 +7,7 @@ A Catppuccin Mocha Blue status line for [Claude Code](https://claude.com/claude-
 Responsive single-line / two-line status line that shows:
 
 - 🤖 **Model** — current model display name
-- **Context bar** — 8-block usage bar (`█░`) that shifts green → yellow → peach → red as the context fills, with `used/total` (e.g. `120k/1M`)
+- **Context bar** — 8-block usage bar (`█░`) that shifts green → yellow → peach → red as the context fills, with `used/total` (e.g. `120k/400k`); the bar fills toward the auto-compact point (100% = compaction)
 - 🌿 **Branch + PR** — current git branch and open PR number (via `gh`)
 - 📁 **Directory** — working directory name
 - **Git diff stats** — `N files +insertions -deletions` (staged + unstaged)
