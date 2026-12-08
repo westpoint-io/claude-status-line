@@ -60,7 +60,7 @@ seg_model="${c_blue}${c_bold}${icon_model} ${model}${c_rst}"
 seg_ctx=""
 if [ -n "$ctx_size" ]; then
   pct=${used_pct%.*}; [ "$pct" -gt 100 ] && pct=100
-  used_k=$(( ${tokens%.*} / 1000 ))
+  used_k=$(( (${tokens%.*} + 500) / 1000 ))
   # stdin has no compact-window field, so after an in-session
   # /autocompact the label is stale (bar stays right). Override via env var.
   win=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-400000}
